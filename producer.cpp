@@ -12,13 +12,13 @@
 #include <semaphore.h>
 #include <cstring>
 #include <csignal>
-void control_c(int num) {
-    sem_unlink("/full");
-    sem_unlink("/empty");
-    sem_unlink("/mutex");
-    shm_unlink("/bounded_buffer");
-    exit(0);
-}
+// void control_c(int num) {
+//     sem_unlink("/full");
+//     sem_unlink("/empty");
+//     sem_unlink("/mutex");
+//     shm_unlink("/bounded_buffer");
+//     exit(0);
+// }
 struct Commodity
 {
     std::string name;
@@ -35,7 +35,7 @@ void log(std::string message, std::string name) {
     fprintf(stderr,"%s %s: %s\n", now_str.c_str(), name.c_str(), message.c_str());  
 }
 int main(int argc, char* argv[]) {
-    signal(SIGINT, control_c);
+    //signal(SIGINT, control_c);
     if(argc != 6) {
         perror("Invalid Number of Parameters");
         return 1;
@@ -45,8 +45,12 @@ int main(int argc, char* argv[]) {
     double mean = atof(argv[2]);
     double stddev = atof(argv[3]);
     int sleep_time = atoi(argv[4]);
+    if(buffer_size <= 0 || mean <= 0 || stddev <= 0 || sleep_time < 0) {
+        perror("Invalid Parameter Values");
+        return 1;
+    }
     std::string commodities[] = {"Gold", "Silver", "CrudeOil", 
-        "Copper","NaturalGas","Aluminum",
+        "Copper","NaturalGas","Aluminium",
         "Zinc","Nickel", "MenthaOil",
         "Cotton", "Lead"};
         int flag = 1;
@@ -70,6 +74,7 @@ int main(int argc, char* argv[]) {
         perror("shm_open index");
         return 1;
     }
+    
     ftruncate(fd2, sizeof(int) * 2);
     ftruncate(fd, sizeof(Commodity) * buffer_size); 
     Commodity* buffer = (Commodity*)mmap(NULL, sizeof(Commodity) * buffer_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
@@ -97,7 +102,8 @@ int main(int argc, char* argv[]) {
         perror("sem_open mutex");
         return 1;
     }
-        std::default_random_engine generator;
+        std::random_device rd;
+        std::default_random_engine generator(rd());
         std::normal_distribution<double> distribution(mean, stddev);
     while(true){
         double price = distribution(generator);
@@ -106,6 +112,7 @@ int main(int argc, char* argv[]) {
         sem_wait(empty);
         log("trying to get mutex on shared buffer", name);
         sem_wait(mutex);
+        log("Placing " + std::to_string(price) + " on shared buffer", name);
         buffer[index[0]] = commodity;
         index[0] = (index[0] + 1) % buffer_size;
         sem_post(mutex);
