@@ -1,0 +1,117 @@
+
+#include <time.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/mman.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string>
+#include <random>
+#include <semaphore>
+#include <semaphore.h>
+#include <cstring>
+#include <csignal>
+void control_c(int num) {
+    sem_unlink("/full");
+    sem_unlink("/empty");
+    sem_unlink("/mutex");
+    shm_unlink("/bounded_buffer");
+    exit(0);
+}
+struct Commodity
+{
+    std::string name;
+    double price;
+};
+void log(std::string message, std::string name) {
+    timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    tm local_time;
+    localtime_r(&now.tv_sec, &local_time);
+    char time_buffer[20];
+    strftime(time_buffer, sizeof(time_buffer), "%Y/%m/%d %H:%M:%S", &local_time);
+    std::string now_str(time_buffer);
+    fprintf(stderr,"%s %s: %s\n", now_str.c_str(), name.c_str(), message.c_str());  
+}
+int main(int argc, char* argv[]) {
+    signal(SIGINT, control_c);
+    if(argc != 6) {
+        perror("Invalid Number of Parameters");
+        return 1;
+    }
+    int buffer_size = atoi(argv[5]);
+    std::string name = argv[1];
+    double mean = atof(argv[2]);
+    double stddev = atof(argv[3]);
+    int sleep_time = atoi(argv[4]);
+    std::string commodities[] = {"Gold", "Silver", "CrudeOil", 
+        "Copper","NaturalGas","Aluminum",
+        "Zinc","Nickel", "MenthaOil",
+        "Cotton", "Lead"};
+        int flag = 1;
+    for(int i = 0; i < std::size(commodities); i++) {
+        if(strcasecmp(name.c_str(), commodities[i].c_str()) == 0) {
+            flag = 0;
+            break;
+        }
+    }
+    if(flag) {
+        perror("Invalid Commodity Name");
+        return 1;
+    }
+    int fd = shm_open("/bounded_buffer", O_CREAT | O_RDWR, 0666);
+    int fd2 = shm_open("/index", O_CREAT | O_RDWR, 0666);
+    if (fd == -1) {
+        perror("shm_open");
+        return 1;
+    }
+    if (fd2 == -1) {
+        perror("shm_open index");
+        return 1;
+    }
+    ftruncate(fd2, sizeof(int) * 2);
+    ftruncate(fd, sizeof(Commodity) * buffer_size); 
+    Commodity* buffer = (Commodity*)mmap(NULL, sizeof(Commodity) * buffer_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    int* index = (int*)mmap(NULL, sizeof(int) * 2, PROT_READ | PROT_WRITE, MAP_SHARED, fd2, 0);
+    if (buffer == MAP_FAILED) {
+        perror("mapping failed");
+        return 1;
+    }
+    if (index == MAP_FAILED) {
+        perror("mapping index failed");
+        return 1;
+    }
+    sem_t* full = sem_open("/full", O_CREAT , 0666, 0);
+    sem_t* empty = sem_open("/empty", O_CREAT , 0666, buffer_size);
+    sem_t* mutex = sem_open("/mutex", O_CREAT , 0666, 1);
+    if (full == SEM_FAILED) {
+        perror("sem_open full");
+        return 1;
+    }
+    if (empty == SEM_FAILED) {
+        perror("sem_open empty");
+        return 1;
+    }
+    if (mutex == SEM_FAILED) {
+        perror("sem_open mutex");
+        return 1;
+    }
+        std::default_random_engine generator;
+        std::normal_distribution<double> distribution(mean, stddev);
+    while(true){
+        double price = distribution(generator);
+        log("generating a new value " + std::to_string(price), name);
+        Commodity commodity{name, price};
+        sem_wait(empty);
+        log("trying to get mutex on shared buffer", name);
+        sem_wait(mutex);
+        buffer[index[0]] = commodity;
+        index[0] = (index[0] + 1) % buffer_size;
+        sem_post(mutex);
+        sem_post(full);
+        log("sleeping for " + std::to_string(sleep_time) + " ms", name);
+        usleep(sleep_time*1000);
+    }
+    return 0;
+}
