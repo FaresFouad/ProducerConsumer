@@ -37,7 +37,7 @@ void log(std::string message, std::string name) {
 int main(int argc, char* argv[]) {
     //signal(SIGINT, control_c);
     if(argc != 6) {
-        perror("Invalid Number of Parameters");
+        fprintf(stderr, "Invalid Number of Parameters\n");
         return 1;
     }
     int buffer_size = atoi(argv[5]);
@@ -46,7 +46,7 @@ int main(int argc, char* argv[]) {
     double stddev = atof(argv[3]);
     int sleep_time = atoi(argv[4]);
     if(buffer_size <= 0 || mean <= 0 || stddev <= 0 || sleep_time < 0) {
-        perror("Invalid Parameter Values");
+        fprintf(stderr, "Invalid Parameters: buffer_size, mean, stddev must be positive and sleep_time must be non-negative\n");
         return 1;
     }
     std::string commodities[] = {"Gold", "Silver", "CrudeOil", 
@@ -61,11 +61,17 @@ int main(int argc, char* argv[]) {
         }
     }
     if(flag) {
-        perror("Invalid Commodity Name");
+        fprintf(stderr, "Invalid Commodity Name\n");
         return 1;
     }
-    int fd = shm_open("/bounded_buffer", O_CREAT | O_RDWR, 0666);
-    int fd2 = shm_open("/index", O_CREAT | O_RDWR, 0666);
+    int fd = shm_open("/bounded_buffer", O_CREAT| O_EXCL | O_RDWR, 0666);
+    if(errno == EEXIST) {
+        fd = shm_open("/bounded_buffer", O_RDWR, 0666);
+    }
+    int fd2 = shm_open("/index", O_CREAT |O_EXCL | O_RDWR, 0666);
+    if(errno == EEXIST) {
+        fd2 = shm_open("/index", O_RDWR, 0666);
+    }
     if (fd == -1) {
         perror("shm_open");
         return 1;
@@ -74,9 +80,12 @@ int main(int argc, char* argv[]) {
         perror("shm_open index");
         return 1;
     }
-    
-    ftruncate(fd2, sizeof(int) * 2);
-    ftruncate(fd, sizeof(Commodity) * buffer_size); 
+    if(fd >= 0) {
+        ftruncate(fd, sizeof(Commodity) * buffer_size); 
+    }
+    if(fd2 >= 0) {
+        ftruncate(fd2, sizeof(int) * 2); 
+    }
     Commodity* buffer = (Commodity*)mmap(NULL, sizeof(Commodity) * buffer_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     int* index = (int*)mmap(NULL, sizeof(int) * 2, PROT_READ | PROT_WRITE, MAP_SHARED, fd2, 0);
     if (buffer == MAP_FAILED) {
