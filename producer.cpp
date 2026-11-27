@@ -8,10 +8,10 @@
 #include <stdlib.h>
 #include <string>
 #include <random>
-#include <semaphore>
 #include <semaphore.h>
 #include <cstring>
 #include <csignal>
+#include <cerrno>
 // void control_c(int num) {
 //     sem_unlink("/full");
 //     sem_unlink("/empty");
@@ -65,26 +65,18 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     int fd = shm_open("/bounded_buffer", O_CREAT| O_EXCL | O_RDWR, 0666);
-    if(errno == EEXIST) {
+     if(fd >= 0) {
+        ftruncate(fd, sizeof(Commodity) * buffer_size); 
+    }
+    else if(errno == EEXIST) {
         fd = shm_open("/bounded_buffer", O_RDWR, 0666);
     }
     int fd2 = shm_open("/index", O_CREAT |O_EXCL | O_RDWR, 0666);
-    if(errno == EEXIST) {
-        fd2 = shm_open("/index", O_RDWR, 0666);
-    }
-    if (fd == -1) {
-        perror("shm_open");
-        return 1;
-    }
-    if (fd2 == -1) {
-        perror("shm_open index");
-        return 1;
-    }
-    if(fd >= 0) {
-        ftruncate(fd, sizeof(Commodity) * buffer_size); 
-    }
     if(fd2 >= 0) {
         ftruncate(fd2, sizeof(int) * 2); 
+    }
+    else if(errno == EEXIST) {
+        fd2 = shm_open("/index", O_RDWR, 0666);
     }
     Commodity* buffer = (Commodity*)mmap(NULL, sizeof(Commodity) * buffer_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     int* index = (int*)mmap(NULL, sizeof(int) * 2, PROT_READ | PROT_WRITE, MAP_SHARED, fd2, 0);
@@ -121,7 +113,7 @@ int main(int argc, char* argv[]) {
         sem_wait(empty);
         log("trying to get mutex on shared buffer", name);
         sem_wait(mutex);
-        log("Placing " + std::to_string(price) + " on shared buffer", name);
+        log("placing " + std::to_string(price) + " on shared buffer", name);
         buffer[index[0]] = commodity;
         index[0] = (index[0] + 1) % buffer_size;
         sem_post(mutex);
