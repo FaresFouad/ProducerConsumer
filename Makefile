@@ -1,32 +1,23 @@
-CXX = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -pthread
-LDFLAGS = -lrt
-
-N = 40
-
-.PHONY: all build run-producers run-consumer clean
-
-all: build
-
 build: producer consumer
 
-producer: producer.cpp
-	$(CXX) $(CXXFLAGS) -o producer producer.cpp $(LDFLAGS)
+producer: 
+	g++ -std=c++17 -Wall -Wextra -pthread -o producer producer.cpp -lrt
 
-consumer: consumer.cpp
-	$(CXX) $(CXXFLAGS) -o consumer consumer.cpp $(LDFLAGS)
+consumer:
+	g++ -std=c++17 -Wall -Wextra -pthread -o consumer consumer.cpp -lrt
 
 run-producers: producer
-	./producer GOLD 1800.0 15.0 1000 $(N) & \
-	./producer SILVER 25.0 1.5 1200 $(N) & \
-	./producer CRUDEOIL 75.0 3.0 1500 $(N) & \
-	./producer COPPER 4.0 0.2 1100 $(N) & \
-	./producer NATURALGAS 3.0 0.3 1300 $(N) & \
-	./producer ALUMINIUM 200.0 5.0 1000 $(N) & \
-	wait
+	./producer GOLD 1800.0 15.0 1000 40 & 
+	./producer SILVER 25.0 1.5 1200 40 & 
+	./producer CRUDEOIL 75.0 3.0 1500 40 & 
+	./producer COPPER 4.0 0.2 1100 40 & 
+	./producer NATURALGAS 3.0 0.3 1300 40 & 
+	./producer ALUMINIUM 200.0 5.0 1000 40 & 
+	./producer COTTON 4.0 0.2 1100 40
 
 run-consumer: consumer
-	./consumer $(N)
+	./consumer 40
 
+run: run-producers run-consumer 
 clean:
 	rm -f producer consumer /dev/shm/*
