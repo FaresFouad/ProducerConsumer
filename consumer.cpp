@@ -22,7 +22,7 @@
 // }
 struct Commodity
 {
-    std::string name;
+    char name[11];
     double price;
 };
 struct CommodityConsumer
@@ -35,9 +35,9 @@ struct CommodityConsumer
 };
 void printTable(CommodityConsumer consumer[],int size){
     printf("\e[1;1H\e[2J");
-    printf("+-------------------------------------+");
-    printf("| Currency      |  Price  |  AvgPrice |");
-    printf("+-------------------------------------+");
+    printf("+-------------------------------------+\n");
+    printf("| Currency      |  Price  |  AvgPrice |\n");
+    printf("+-------------------------------------+\n");
 
     for(int i = 0; i < size; i++){
         double newAvg = 0;
@@ -57,7 +57,7 @@ void printTable(CommodityConsumer consumer[],int size){
         newAvg /= C1;
         if(C2 > 0)
         oldAvg /= C2;
-        printf("| %-13s|  ", consumer[i].name);
+        printf("| %-13s|  ", consumer[i].name.c_str());
         if(consumer[i].current_price > consumer[i].previous_price){
             printf("\033[1;32m%7.2lf↑\033[0m", consumer[i].current_price);
         }
@@ -79,22 +79,22 @@ void printTable(CommodityConsumer consumer[],int size){
         }
         printf("   |\n");
     }
-    printf("+-------------------------------------+");
+    printf("+-------------------------------------+\n");
 }
 int main(int argc, char* argv[]) {
     //signal(SIGINT, control_c);
     std::string commodities[] = {"GOLD", "SILVER", "CRUDEOIL", 
         "COPPER","NATURALGAS","ALUMINIUM",
-        "ZINC","NUCKEL", "MENTHAOIL",
+        "ZINC","NICKEL", "MENTHAOIL",
         "COTTON", "LEAD"};
-    std:sort(std::begin(commodities), std::end(commodities));
+    std::sort(std::begin(commodities), std::end(commodities));
     if(argc != 2) {
         fprintf(stderr, "Invalid Number of Parameters\n");
         return 1;
     }
     int buffer_size = atoi(argv[1]);
     if(buffer_size <= 0){
-        perror("Invalid Buffer Size");
+        printf("Invalid Buffer Size");
         return 1;
     }
     int fd = shm_open("/bounded_buffer", O_CREAT| O_EXCL | O_RDWR, 0666);
@@ -164,7 +164,7 @@ int main(int argc, char* argv[]) {
         sem_post(mutex);
         sem_post(empty);
         for(int i = 0; i < size; i++) {
-            if(strcasecmp(consumer[i].name.c_str(), commodities[i].c_str())) {
+            if(!strcasecmp(consumer[i].name.c_str(), commodities[i].c_str())) {
                 consumer[i].previous_price = consumer[i].current_price;
                 consumer[i].current_price = commodity.price;
                 for(int j = 0; j < 4; j++) {

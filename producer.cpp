@@ -21,7 +21,7 @@
 // }
 struct Commodity
 {
-    std::string name;
+    char name[11];
     double price;
 };
 void log(std::string message, std::string name) {
@@ -41,7 +41,10 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     int buffer_size = atoi(argv[5]);
-    std::string name = argv[1];
+    char name[11];
+    strncpy(name, argv[1], 10);
+    name[10] = '\0';
+    std::string name1 = argv[1];
     double mean = atof(argv[2]);
     double stddev = atof(argv[3]);
     int sleep_time = atoi(argv[4]);
@@ -55,7 +58,7 @@ int main(int argc, char* argv[]) {
         "Cotton", "Lead"};
         int flag = 1;
     for(int i = 0; i < std::size(commodities); i++) {
-        if(strcasecmp(name.c_str(), commodities[i].c_str()) == 0) {
+        if(!strcasecmp(name1.c_str(), commodities[i].c_str()) == 0) {
             flag = 0;
             break;
         }
@@ -71,6 +74,10 @@ int main(int argc, char* argv[]) {
     else if(errno == EEXIST) {
         fd = shm_open("/bounded_buffer", O_RDWR, 0666);
     }
+    else {
+        perror("shm_open failed");
+        return 1;
+    }
     int fd2 = shm_open("/index", O_CREAT |O_EXCL | O_RDWR, 0666);
     if(fd2 >= 0) {
         ftruncate(fd2, sizeof(int) * 2); 
@@ -78,8 +85,14 @@ int main(int argc, char* argv[]) {
     else if(errno == EEXIST) {
         fd2 = shm_open("/index", O_RDWR, 0666);
     }
+    else {
+        perror("shm_open index failed");
+        return 1;
+    }
     Commodity* buffer = (Commodity*)mmap(NULL, sizeof(Commodity) * buffer_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     int* index = (int*)mmap(NULL, sizeof(int) * 2, PROT_READ | PROT_WRITE, MAP_SHARED, fd2, 0);
+    close(fd);
+    close(fd2);
     if (buffer == MAP_FAILED) {
         perror("mapping failed");
         return 1;
@@ -109,7 +122,9 @@ int main(int argc, char* argv[]) {
     while(true){
         double price = distribution(generator);
         log("generating a new value " + std::to_string(price), name);
-        Commodity commodity{name, price};
+        Commodity commodity;
+        commodity.price = price;
+        strcpy(commodity.name, name);
         sem_wait(empty);
         log("trying to get mutex on shared buffer", name);
         sem_wait(mutex);
