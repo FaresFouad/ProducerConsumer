@@ -123,6 +123,8 @@ int main(int argc, char* argv[]) {
     }
     Commodity* buffer = (Commodity*)mmap(NULL, sizeof(Commodity) * buffer_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     int* index = (int*)mmap(NULL, sizeof(int) * 2, PROT_READ | PROT_WRITE, MAP_SHARED, fd2, 0);
+    close(fd);
+    close(fd2);
     if (buffer == MAP_FAILED) {
         perror("mapping failed");
         return 1;

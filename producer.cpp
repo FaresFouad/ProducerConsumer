@@ -123,14 +123,16 @@ int main(int argc, char* argv[]) {
         std::normal_distribution<double> distribution(mean, stddev);
     while(true){
         double price = distribution(generator);
-        log("generating a new value " + std::to_string(price), name);
+        char price_buffer[32];
+        snprintf(price_buffer, sizeof(price_buffer), "%.2lf", price);
+        log("generating a new value " + std::string(price_buffer), name);
         Commodity commodity;
         commodity.price = price;
         strcpy(commodity.name, name);
         sem_wait(empty);
         log("trying to get mutex on shared buffer", name);
         sem_wait(mutex);
-        log("placing " + std::to_string(price) + " on shared buffer", name);
+        log("placing " + std::string(price_buffer) + " on shared buffer", name);
         buffer[index[0]] = commodity;
         index[0] = (index[0] + 1) % buffer_size;
         sem_post(mutex);
