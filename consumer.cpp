@@ -12,6 +12,7 @@
 #include <cstring>
 #include <csignal>
 #include <algorithm>
+#include <errno.h>
 // void control_c(int num) {
 //     sem_unlink("/full");
 //     sem_unlink("/empty");
@@ -41,13 +42,22 @@ void printTable(CommodityConsumer consumer[],int size){
     for(int i = 0; i < size; i++){
         double newAvg = 0;
         double oldAvg = 0;
+        int C1 =5, C2=5;
         for(int j = 0; j < 5; j++){
             newAvg += consumer[i].new_price_history[j];
             oldAvg += consumer[i].old_price_history[j];
+            if(consumer[i].new_price_history[j] == 0){
+                C1--;
+            }
+            if(consumer[i].old_price_history[j] == 0){
+                C2--;
+            }
         }
-        newAvg /= 5;
-        oldAvg /= 5;
-        printf("| %s      |  ", consumer[i].name);
+        if(C1 > 0)
+        newAvg /= C1;
+        if(C2 > 0)
+        oldAvg /= C2;
+        printf("| %-13s|  ", consumer[i].name);
         if(consumer[i].current_price > consumer[i].previous_price){
             printf("\033[1;32m%7.2lf↑\033[0m", consumer[i].current_price);
         }
@@ -67,22 +77,26 @@ void printTable(CommodityConsumer consumer[],int size){
         else{
             printf("\033[1;34m%7.2lf \033[0m", newAvg);
         }
-        printf("   |");
+        printf("   |\n");
     }
     printf("+-------------------------------------+");
 }
 int main(int argc, char* argv[]) {
     //signal(SIGINT, control_c);
-    std::string commodities[] = {"Gold", "Silver", "CrudeOil", 
-        "Copper","NaturalGas","Aluminium",
-        "Zinc","Nickel", "MenthaOil",
-        "Cotton", "Lead"};
+    std::string commodities[] = {"GOLD", "SILVER", "CRUDEOIL", 
+        "COPPER","NATURALGAS","ALUMINIUM",
+        "ZINC","NUCKEL", "MENTHAOIL",
+        "COTTON", "LEAD"};
     std:sort(std::begin(commodities), std::end(commodities));
     if(argc != 2) {
         fprintf(stderr, "Invalid Number of Parameters\n");
         return 1;
     }
     int buffer_size = atoi(argv[1]);
+    if(buffer_size <= 0){
+        perror("Invalid Buffer Size");
+        return 1;
+    }
     int fd = shm_open("/bounded_buffer", O_CREAT| O_EXCL | O_RDWR, 0666);
     if(fd >= 0) {
         ftruncate(fd, sizeof(Commodity) * buffer_size); 
@@ -141,6 +155,7 @@ int main(int argc, char* argv[]) {
             consumer[i].old_price_history[j] = 0.0;
         }
     }
+    printTable(consumer, size);
     while(true){
         sem_wait(full);
         sem_wait(mutex);
@@ -149,10 +164,10 @@ int main(int argc, char* argv[]) {
         sem_post(mutex);
         sem_post(empty);
         for(int i = 0; i < size; i++) {
-            if(commodity.name == consumer[i].name) {
+            if(strcasecmp(consumer[i].name.c_str(), commodities[i].c_str())) {
                 consumer[i].previous_price = consumer[i].current_price;
                 consumer[i].current_price = commodity.price;
-                for(int j = 0; j < 4; j--) {
+                for(int j = 0; j < 4; j++) {
                     consumer[i].new_price_history[j] = consumer[i].new_price_history[j + 1];
                     consumer[i].old_price_history[j] = consumer[i].old_price_history[j + 1];
                 }
