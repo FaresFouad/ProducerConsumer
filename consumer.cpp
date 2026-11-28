@@ -13,13 +13,14 @@
 #include <csignal>
 #include <algorithm>
 #include <errno.h>
-// void control_c(int num) {
-//     sem_unlink("/full");
-//     sem_unlink("/empty");
-//     sem_unlink("/mutex");
-//     shm_unlink("/bounded_buffer");
-//     exit(0);
-// }
+void control_c(int num) {
+    sem_unlink("/full");
+    sem_unlink("/empty");
+    sem_unlink("/mutex");
+    shm_unlink("/bounded_buffer");
+    shm_unlink("/index");
+    exit(0);
+}
 struct Commodity
 {
     char name[11];
@@ -57,7 +58,7 @@ void printTable(CommodityConsumer consumer[],int size){
         newAvg /= C1;
         if(C2 > 0)
         oldAvg /= C2;
-        printf("| %-13s|  ", consumer[i].name.c_str());
+        printf("| %-14s| ", consumer[i].name.c_str());
         if(consumer[i].current_price > consumer[i].previous_price){
             printf("\033[1;32m%7.2lf↑\033[0m", consumer[i].current_price);
         }
@@ -67,7 +68,7 @@ void printTable(CommodityConsumer consumer[],int size){
         else{
             printf("\033[1;34m%7.2lf \033[0m", consumer[i].current_price);
         }
-        printf("|   ");
+        printf("|  ");
         if(newAvg > oldAvg){
             printf("\033[1;32m%7.2lf↑\033[0m", newAvg);
         }
@@ -77,12 +78,13 @@ void printTable(CommodityConsumer consumer[],int size){
         else{
             printf("\033[1;34m%7.2lf \033[0m", newAvg);
         }
-        printf("   |\n");
+        printf(" |\n");
     }
     printf("+-------------------------------------+\n");
 }
 int main(int argc, char* argv[]) {
-    //signal(SIGINT, control_c);
+    signal(SIGINT, control_c);
+    signal(SIGTERM, control_c);
     std::string commodities[] = {"GOLD", "SILVER", "CRUDEOIL", 
         "COPPER","NATURALGAS","ALUMINIUM",
         "ZINC","NICKEL", "MENTHAOIL",
@@ -164,7 +166,7 @@ int main(int argc, char* argv[]) {
         sem_post(mutex);
         sem_post(empty);
         for(int i = 0; i < size; i++) {
-            if(!strcasecmp(consumer[i].name.c_str(), commodities[i].c_str())) {
+            if(!strcasecmp(consumer[i].name.c_str(), commodity.name)) {
                 consumer[i].previous_price = consumer[i].current_price;
                 consumer[i].current_price = commodity.price;
                 for(int j = 0; j < 4; j++) {
@@ -177,6 +179,7 @@ int main(int argc, char* argv[]) {
             }
         }
         printTable(consumer, size);
+        
     }
     return 0;
 }

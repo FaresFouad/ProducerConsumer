@@ -12,13 +12,14 @@
 #include <cstring>
 #include <csignal>
 #include <cerrno>
-// void control_c(int num) {
-//     sem_unlink("/full");
-//     sem_unlink("/empty");
-//     sem_unlink("/mutex");
-//     shm_unlink("/bounded_buffer");
-//     exit(0);
-// }
+void control_c(int num) {
+    sem_unlink("/full");
+    sem_unlink("/empty");
+    sem_unlink("/mutex");
+    shm_unlink("/bounded_buffer");
+    shm_unlink("/index");
+    exit(0);
+}
 struct Commodity
 {
     char name[11];
@@ -35,7 +36,8 @@ void log(std::string message, std::string name) {
     fprintf(stderr,"%s %s: %s\n", now_str.c_str(), name.c_str(), message.c_str());  
 }
 int main(int argc, char* argv[]) {
-    //signal(SIGINT, control_c);
+    signal(SIGINT, control_c);
+    signal(SIGTERM, control_c);
     if(argc != 6) {
         fprintf(stderr, "Invalid Number of Parameters\n");
         return 1;
@@ -58,7 +60,7 @@ int main(int argc, char* argv[]) {
         "Cotton", "Lead"};
         int flag = 1;
     for(int i = 0; i < std::size(commodities); i++) {
-        if(!strcasecmp(name1.c_str(), commodities[i].c_str()) == 0) {
+        if(strcasecmp(name1.c_str(), commodities[i].c_str()) == 0) {
             flag = 0;
             break;
         }
