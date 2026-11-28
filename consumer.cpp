@@ -13,7 +13,7 @@
 #include <csignal>
 #include <algorithm>
 #include <errno.h>
-void control_c(int num) {
+void control_c(int) {
     sem_unlink("/full");
     sem_unlink("/empty");
     sem_unlink("/mutex");

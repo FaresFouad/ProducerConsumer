@@ -12,7 +12,7 @@
 #include <cstring>
 #include <csignal>
 #include <cerrno>
-void control_c(int num) {
+void control_c(int) {
     sem_unlink("/full");
     sem_unlink("/empty");
     sem_unlink("/mutex");
@@ -59,7 +59,7 @@ int main(int argc, char* argv[]) {
         "Zinc","Nickel", "MenthaOil",
         "Cotton", "Lead"};
         int flag = 1;
-    for(int i = 0; i < std::size(commodities); i++) {
+    for(size_t i = 0; i < std::size(commodities); i++) {
         if(strcasecmp(name1.c_str(), commodities[i].c_str()) == 0) {
             flag = 0;
             break;
