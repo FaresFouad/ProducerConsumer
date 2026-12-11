@@ -40,10 +40,15 @@ int main() {
         if(line[i] != ',' && line[i] != '-'){
             Algorithm algorithm;
             algorithm.num = line[i] - '0';
-            if(line[i+1] == '-'){
-                algorithm.quantum = line[i+2] - '0';
-                i += 2;
+        if (i < line.size() && line[i+1] == '-') {
+            i += 2; 
+            int q = 0;
+            while (i < line.size() && line[i] >= '0' && line[i] <= '9') {
+                q = q * 10 + (line[i] - '0');
+                i++;
             }
+            algorithm.quantum = q;
+        }   
             input.algorithms.push_back(algorithm);
         }
     }
@@ -51,14 +56,3 @@ int main() {
     
     return 0;
 }
-
-
-if (i < line.size() && line[i] == '-') {
-        ++i;
-        int q = 0;
-        while (i < line.size() && line[i] >= '0' && line[i] <= '9') {
-            q = q * 10 + (line[i] - '0');
-            ++i;
-        }
-        algorithm.quantum = q;
-    }
