@@ -51,3 +51,14 @@ int main() {
     
     return 0;
 }
+
+
+if (i < line.size() && line[i] == '-') {
+        ++i;
+        int q = 0;
+        while (i < line.size() && line[i] >= '0' && line[i] <= '9') {
+            q = q * 10 + (line[i] - '0');
+            ++i;
+        }
+        algorithm.quantum = q;
+    }
