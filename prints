@@ -19,10 +19,19 @@ struct Input {
     int numOfProcesses;
     int lastInstance;
 };
-void trace(){
+void trace(Input input) {
+    for(int k = 0; k < input.algorithms.size(); k++){
+        char table[input.numOfProcesses][input.lastInstance];
+    for(int i = 0; i < input.numOfProcesses; i++){
+        for(int j = 0; j < input.lastInstance; j++){
+            table[i][j] = ' ';
+        }
+    }
+    
+    }
 }
 
-void stats(){
+void stats(Input input){
 
 }
 int main() {
@@ -58,8 +67,12 @@ int main() {
     for(int i = 4; i < 4 + input.numOfProcesses; i++) {
         Process process;
         line = buffer[i];
-        process.name = line[0];
-        int j = 2;
+        int j = 0;
+        while (line[j] != ',') {
+            process.name += line[j];
+            j++;
+        }
+        j++;
         int arrival_time = 0;
         while (line[j] != ',') {
             arrival_time = arrival_time * 10 + (line[j] - '0');
@@ -77,5 +90,10 @@ int main() {
     }
  
     
+    if(input.type == "trace") {
+        trace(input);
+    } else if(input.type == "stats") {
+        stats(input);
+    }
     return 0;
 }
