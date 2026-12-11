@@ -8,16 +8,16 @@ struct Process {
     int arrival_time;
     int end_time;
 };
+struct Algorithm {
+    int num;
+    int quantum = -1;// -1 means no quantum
+};
 struct Input {
     std::vector<Algorithm> algorithms;
     std::string type;
     std::vector<Process> processes;
     int numOfProcesses;
     int lastInstance;
-};
-struct Algorithm {
-    std::string name;
-    int quantum = -1;// -1 means no quantum
 };
 void trace(){
 }
@@ -37,14 +37,17 @@ int main() {
     input.numOfProcesses = std::stoi(buffer[3]);
     line = buffer[1];
     for(int i = 0; line[i] != '\0'; i++){
-        if(line[i] == ','){
+        if(line[i] != ',' && line[i] != '-'){
             Algorithm algorithm;
-            algorithm.name = line.substr(0, i);
+            algorithm.num = line[i] - '0';
             if(line[i+1] == '-'){
-                algorithm.quantum = std::stoi(line.substr(i+2));
+                algorithm.quantum = line[i+2] - '0';
                 i += 2;
             }
             input.algorithms.push_back(algorithm);
-            break;
         }
     }
+ 
+    
+    return 0;
+}
