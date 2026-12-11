@@ -37,10 +37,10 @@ int main() {
     input.numOfProcesses = std::stoi(buffer[3]);
     line = buffer[1];
     for(int i = 0; line[i] != '\0'; i++){
-        if(line[i] != ',' && line[i] != '-'){
+        if(line[i] >= '0' && line[i] <= '9'){
             Algorithm algorithm;
             algorithm.num = line[i] - '0';
-        if (i < line.size() && line[i+1] == '-') {
+        if (i+1 < line.size() && line[i+1] == '-') {
             i += 2; 
             int q = 0;
             while (i < line.size() && line[i] >= '0' && line[i] <= '9') {
@@ -51,6 +51,29 @@ int main() {
         }   
             input.algorithms.push_back(algorithm);
         }
+        if (line[i] == '\0') {
+            break;
+        }
+    }
+    for(int i = 4; i < 4 + input.numOfProcesses; i++) {
+        Process process;
+        line = buffer[i];
+        process.name = line[0];
+        int j = 2;
+        int arrival_time = 0;
+        while (line[j] != ',') {
+            arrival_time = arrival_time * 10 + (line[j] - '0');
+            j++;
+        }
+        process.arrival_time = arrival_time;
+        j++;
+        int end_time = 0;
+        while (line[j] != '\0') {
+            end_time = end_time * 10 + (line[j] - '0');
+            j++;
+        }
+        process.end_time = end_time;
+        input.processes.push_back(process);
     }
  
     
